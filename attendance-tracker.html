@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tuition Attendance Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --present: #22c55e;
+    --present-bg: #14532d;
+    --present-glow: rgba(34, 197, 94, 0.25);
+    --absent: #ef4444;
+    --absent-bg: #7f1d1d;
+    --absent-glow: rgba(239, 68, 68, 0.25);
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --muted2: #94a3b8;
+    --today: #f59e0b;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  /* ── Header ── */
+  header {
+    max-width: 960px;
+    margin: 0 auto 32px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    justify-content: space-between;
+  }
+
+  .header-left h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #818cf8, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-left p {
+    font-size: 0.82rem;
+    color: var(--muted2);
+    margin-top: 4px;
+  }
+
+  /* ── Stats Bar ── */
+  .stats-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 80px;
+  }
+
+  .stat-num {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .stat.present .stat-num { color: var(--present); }
+  .stat.absent  .stat-num { color: var(--absent); }
+  .stat.rate    .stat-num { color: var(--accent-light); }
+  .stat.total   .stat-num { color: var(--muted2); }
+
+  /* ── Progress Bar ── */
+  .progress-wrap {
+    max-width: 960px;
+    margin: 0 auto 28px;
+  }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--muted2);
+    margin-bottom: 6px;
+  }
+
+  .progress-bar {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #22c55e);
+    border-radius: 999px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* ── Year Navigator ── */
+  .year-nav {
+    max-width: 960px;
+    margin: 0 auto 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    justify-content: center;
+  }
+
+  .year-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .year-btn:hover {
+    border-color: var(--accent-light);
+    background: var(--surface2);
+  }
+
+  .year-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--accent-light);
+    min-width: 60px;
+    text-align: center;
+  }
+
+  /* ── Legend ── */
+  .legend {
+    max-width: 960px;
+    margin: 0 auto 20px;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--muted2);
+  }
+
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .legend-dot.present { background: var(--present); }
+  .legend-dot.absent  { background: var(--absent); }
+  .legend-dot.today   { background: var(--today); }
+  .legend-dot.none    { background: var(--surface2); border: 1px solid var(--border); }
+
+  /* ── Calendar Grid ── */
+  .calendar-container {
+    max-width: 960px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .month-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .month-card:hover { border-color: #3e4470; }
+
+  .month-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .month-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .month-stats {
+    font-size: 0.72rem;
+    color: var(--muted);
+    display: flex;
+    gap: 8px;
+  }
+
+  .month-stats .p { color: var(--present); font-weight: 600; }
+  .month-stats .a { color: var(--absent);  font-weight: 600; }
+
+  /* Day-of-week header */
+  .dow-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    margin-bottom: 4px;
+  }
+
+  .dow {
+    font-size: 0.62rem;
+    color: var(--muted);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 0;
+  }
+
+  .dow:first-child { color: #f87171; } /* Sun */
+  .dow:last-child  { color: #60a5fa; } /* Sat */
+
+  /* Days grid */
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+
+  .day {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.15s;
+    position: relative;
+    user-select: none;
+    background: var(--surface2);
+    color: var(--muted2);
+    border: 1px solid transparent;
+  }
+
+  .day:not(.empty):hover {
+    transform: scale(1.1);
+    z-index: 2;
+  }
+
+  .day.empty {
+    background: transparent;
+    cursor: default;
+  }
+
+  .day.today {
+    border-color: var(--today) !important;
+    color: var(--today);
+    font-weight: 700;
+  }
+
+  .day.present {
+    background: var(--present-bg);
+    color: var(--present);
+    border-color: rgba(34,197,94,0.4);
+    box-shadow: 0 0 8px var(--present-glow);
+  }
+
+  .day.absent {
+    background: var(--absent-bg);
+    color: var(--absent);
+    border-color: rgba(239,68,68,0.4);
+    box-shadow: 0 0 8px var(--absent-glow);
+  }
+
+  .day.present:hover { box-shadow: 0 0 14px var(--present-glow); }
+  .day.absent:hover  { box-shadow: 0 0 14px var(--absent-glow); }
+
+  /* Sunday red tint, Saturday blue tint for unmarked */
+  .day.sunday:not(.present):not(.absent)   { color: #f87171; }
+  .day.saturday:not(.present):not(.absent) { color: #60a5fa; }
+
+  /* ── Footer ── */
+  .clear-btn-wrap {
+    max-width: 960px;
+    margin: 32px auto 0;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-danger {
+    background: var(--absent-bg);
+    color: var(--absent);
+    border: 1px solid rgba(239,68,68,0.4);
+  }
+
+  .btn-export {
+    background: var(--surface2);
+    color: var(--muted2);
+    border: 1px solid var(--border);
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-size: 0.82rem;
+    color: var(--text);
+    opacity: 0;
+    transition: opacity 0.25s, transform 0.25s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 999;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .calendar-container { grid-template-columns: 1fr; }
+    header { flex-direction: column; align-items: flex-start; }
+    .stats-bar { width: 100%; }
+    .stat { flex: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .day, .progress-fill, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Attendance Tracker</h1>
+    <p id="subheading">Click any day to mark as Present → Absent → Clear</p>
+  </div>
+  <div class="stats-bar">
+    <div class="stat present"><span class="stat-num" id="stat-present">0</span><span class="stat-label">Present</span></div>
+    <div class="stat absent"><span class="stat-num" id="stat-absent">0</span><span class="stat-label">Absent</span></div>
+    <div class="stat rate"><span class="stat-num" id="stat-rate">—</span><span class="stat-label">Rate</span></div>
+    <div class="stat total"><span class="stat-num" id="stat-total">0</span><span class="stat-label">Marked</span></div>
+  </div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-info">
+    <span>Attendance progress</span>
+    <span id="progress-text">No data yet</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+
+<div class="year-nav">
+  <button class="year-btn" id="prev-year">&#8592;</button>
+  <span class="year-label" id="year-display">2025</span>
+  <button class="year-btn" id="next-year">&#8594;</button>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><span class="legend-dot present"></span>Present</div>
+  <div class="legend-item"><span class="legend-dot absent"></span>Absent</div>
+  <div class="legend-item"><span class="legend-dot today"></span>Today</div>
+  <div class="legend-item"><span class="legend-dot none"></span>Not marked</div>
+</div>
+
+<div class="calendar-container" id="calendar"></div>
+
+<div class="clear-btn-wrap">
+  <button class="btn btn-export" id="export-btn">📋 Export Summary</button>
+  <button class="btn btn-danger" id="clear-btn">🗑 Clear All Data</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const DOW    = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const STATES = [null, "present", "absent"]; // cycle
+
+  const today = new Date();
+  let currentYear = today.getFullYear();
+
+  // Storage key per year
+  const storageKey = (year) => `attendance_${year}`;
+
+  function loadData(year) {
+    try { return JSON.parse(localStorage.getItem(storageKey(year))) || {}; }
+    catch { return {}; }
+  }
+
+  function saveData(year, data) {
+    localStorage.setItem(storageKey(year), JSON.stringify(data));
+  }
+
+  function dayKey(year, month, day) {
+    return `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+  }
+
+  function isToday(year, month, day) {
+    return year === today.getFullYear() && month === today.getMonth() && day === today.getDate();
+  }
+
+  function daysInMonth(year, month) {
+    return new Date(year, month + 1, 0).getDate();
+  }
+
+  function firstDayOfMonth(year, month) {
+    return new Date(year, month, 1).getDay(); // 0=Sun
+  }
+
+  function render() {
+    const cal = document.getElementById('calendar');
+    cal.innerHTML = '';
+    const data = loadData(currentYear);
+
+    document.getElementById('year-display').textContent = currentYear;
+
+    MONTHS.forEach((monthName, m) => {
+      const card = document.createElement('div');
+      card.className = 'month-card';
+
+      const totalDays = daysInMonth(currentYear, m);
+      const startDay  = firstDayOfMonth(currentYear, m);
+
+      let mPresent = 0, mAbsent = 0;
+      for (let d = 1; d <= totalDays; d++) {
+        const k = dayKey(currentYear, m, d);
+        if (data[k] === 'present') mPresent++;
+        if (data[k] === 'absent')  mAbsent++;
+      }
+
+      card.innerHTML = `
+        <div class="month-header">
+          <span class="month-name">${monthName}</span>
+          <div class="month-stats">
+            <span class="p">✓ ${mPresent}</span>
+            <span class="a">✗ ${mAbsent}</span>
+          </div>
+        </div>
+        <div class="dow-row">${DOW.map(d=>`<div class="dow">${d}</div>`).join('')}</div>
+        <div class="days-grid" id="grid-${m}"></div>
+      `;
+      cal.appendChild(card);
+
+      const grid = card.querySelector(`#grid-${m}`);
+
+      // Empty spacers
+      for (let s = 0; s < startDay; s++) {
+        const sp = document.createElement('div');
+        sp.className = 'day empty';
+        grid.appendChild(sp);
+      }
+
+      // Days
+      for (let d = 1; d <= totalDays; d++) {
+        const k = dayKey(currentYear, m, d);
+        const state = data[k] || null;
+        const dow = (startDay + d - 1) % 7;
+
+        const cell = document.createElement('div');
+        cell.className = [
+          'day',
+          state || '',
+          isToday(currentYear, m, d) ? 'today' : '',
+          dow === 0 ? 'sunday' : '',
+          dow === 6 ? 'saturday' : ''
+        ].filter(Boolean).join(' ');
+        cell.textContent = d;
+        cell.title = `${d} ${monthName} ${currentYear} — ${state ? state.charAt(0).toUpperCase()+state.slice(1) : 'Not marked'}`;
+
+        cell.addEventListener('click', () => {
+          const freshData = loadData(currentYear);
+          const cur = freshData[k] || null;
+          const idx = STATES.indexOf(cur);
+          const next = STATES[(idx + 1) % STATES.length];
+          if (next === null) delete freshData[k];
+          else freshData[k] = next;
+          saveData(currentYear, freshData);
+          showToast(next ? `Marked ${next}` : 'Cleared');
+          render();
+        });
+
+        grid.appendChild(cell);
+      }
+    });
+
+    updateStats(data);
+  }
+
+  function updateStats(data) {
+    let present = 0, absent = 0;
+    Object.values(data).forEach(v => {
+      if (v === 'present') present++;
+      if (v === 'absent')  absent++;
+    });
+    const total = present + absent;
+    const rate  = total > 0 ? Math.round((present / total) * 100) : null;
+
+    document.getElementById('stat-present').textContent = present;
+    document.getElementById('stat-absent').textContent  = absent;
+    document.getElementById('stat-total').textContent   = total;
+    document.getElementById('stat-rate').textContent    = rate !== null ? rate + '%' : '—';
+
+    const fill = document.getElementById('progress-fill');
+    const text = document.getElementById('progress-text');
+    fill.style.width = rate !== null ? rate + '%' : '0%';
+    text.textContent = rate !== null ? `${present} present of ${total} marked (${rate}%)` : 'No days marked yet';
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  document.getElementById('prev-year').addEventListener('click', () => {
+    currentYear--;
+    render();
+  });
+
+  document.getElementById('next-year').addEventListener('click', () => {
+    currentYear++;
+    render();
+  });
+
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    if (confirm(`Clear ALL attendance data for ${currentYear}? This cannot be undone.`)) {
+      localStorage.removeItem(storageKey(currentYear));
+      render();
+      showToast('All data cleared');
+    }
+  });
+
+  document.getElementById('export-btn').addEventListener('click', () => {
+    const data = loadData(currentYear);
+    let lines = [`Attendance Summary — ${currentYear}`, ''];
+    let totalP = 0, totalA = 0;
+
+    MONTHS.forEach((mName, m) => {
+      const totalDays = daysInMonth(currentYear, m);
+      let mp = [], ma = [];
+      for (let d = 1; d <= totalDays; d++) {
+        const k = dayKey(currentYear, m, d);
+        if (data[k] === 'present') mp.push(d);
+        if (data[k] === 'absent')  ma.push(d);
+      }
+      totalP += mp.length; totalA += ma.length;
+      if (mp.length || ma.length) {
+        lines.push(`${mName}:`);
+        if (mp.length) lines.push(`  Present (${mp.length}): ${mp.join(', ')}`);
+        if (ma.length) lines.push(`  Absent  (${ma.length}): ${ma.join(', ')}`);
+        lines.push('');
+      }
+    });
+
+    const total = totalP + totalA;
+    const rate  = total > 0 ? Math.round((totalP/total)*100) : 0;
+    lines.push(`Total: ${totalP} present, ${totalA} absent — ${rate}% attendance`);
+
+    const blob = new Blob([lines.join('\n')], {type: 'text/plain'});
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = `attendance_${currentYear}.txt`;
+    a.click();
+    showToast('Exported!');
+  });
+
+  render();
+</script>
+</body>
+</html>
